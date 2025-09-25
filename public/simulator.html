@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+	<meta charset="UTF-8" />
+	<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+	<title>Tourist App Simulator</title>
+	<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+	<link rel="stylesheet" href="/styles.css" />
+	<style>
+		body { display: grid; place-items: center; }
+		.sim { width: 100%; max-width: 640px; background: #0f172a; border: 1px solid #273244; border-radius: 12px; margin: 24px; padding: 16px; }
+		.row { display: flex; gap: 10px; margin-bottom: 10px; }
+		input, select { padding: 10px; background: #111827; border: 1px solid #273244; color: #e5e7eb; border-radius: 8px; width: 100%; }
+		label { font-size: 12px; color: #9ca3af; display: block; margin-bottom: 6px; }
+		.small { color: #9ca3af; font-size: 12px; }
+		.grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+		.actions { display: flex; gap: 10px; margin-top: 10px; }
+		.log { margin-top: 12px; border-top: 1px dashed #273244; padding-top: 12px; color: #9ca3af; font-size: 12px; min-height: 22px; }
+	</style>
+</head>
+<body>
+	<div class="sim">
+		<h2>Tourist App Simulator</h2>
+		<div class="grid">
+			<div>
+				<label>Name</label>
+				<input id="name" placeholder="e.g., John Doe" />
+			</div>
+			<div>
+				<label>Phone</label>
+				<input id="phone" placeholder="e.g., +91 12345 67890" />
+			</div>
+		</div>
+		<div class="actions">
+			<button id="enter" class="btn primary">Enter Journey</button>
+			<button id="leave" class="btn">Leave Journey</button>
+		</div>
+		<div class="grid">
+			<div>
+				<label>Latitude</label>
+				<input id="lat" placeholder="28.6139" />
+			</div>
+			<div>
+				<label>Longitude</label>
+				<input id="lng" placeholder="77.2090" />
+			</div>
+		</div>
+		<div class="actions">
+			<button id="update" class="btn">Send Location</button>
+			<button id="danger" class="btn danger">DANGER</button>
+		</div>
+		<div class="small">Tourist ID: <span id="tid">-</span></div>
+		<div class="log" id="log"></div>
+	</div>
+
+	<script>
+		const log = (msg) => document.getElementById('log').textContent = msg;
+		let touristId = null;
+		async function enter() {
+			const name = document.getElementById('name').value || undefined;
+			const phone = document.getElementById('phone').value || undefined;
+			const r = await fetch('/api/tourists/enter', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name, phone }) });
+			const j = await r.json();
+			if (j.ok) { touristId = j.tourist.id; document.getElementById('tid').textContent = touristId; log('Entered.'); }
+		}
+		async function leave() {
+			if (!touristId) return log('Enter first.');
+			await fetch(`/api/tourists/${touristId}/leave`, { method: 'POST' });
+			log('Left.');
+		}
+		async function loc() {
+			if (!touristId) return log('Enter first.');
+			const lat = Number(document.getElementById('lat').value || 28.6139);
+			const lng = Number(document.getElementById('lng').value || 77.2090);
+			await fetch(`/api/tourists/${touristId}/location`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ lat, lng }) });
+			log('Location sent.');
+		}
+		async function danger() {
+			if (!touristId) return log('Enter first.');
+			const lat = Number(document.getElementById('lat').value || 28.6139);
+			const lng = Number(document.getElementById('lng').value || 77.2090);
+			await fetch(`/api/tourists/${touristId}/danger`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ lat, lng }) });
+			log('Danger sent!');
+		}
+		document.getElementById('enter').onclick = enter;
+		document.getElementById('leave').onclick = leave;
+		document.getElementById('update').onclick = loc;
+		document.getElementById('danger').onclick = danger;
+	</script>
+</body>
+</html>
+
+
